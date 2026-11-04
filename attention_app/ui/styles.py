@@ -5025,4 +5025,94 @@ __all__ = ["CSS"]
             border-color: rgba(255, 92, 169, 0.6);
             color: #ff74b8;
         }
+        /* ------------------------------------------------------------------
+           Short screens: tighten the bias sidebar's vertical rhythm.
+
+           The sidebar is position: fixed with no scrollbar, so on a laptop
+           the Analyze Bias button runs into the Attention / Bias navbar at
+           the bottom. These rules claw back the gaps between sections
+           instead of shrinking the controls. Everything is scoped to
+           .bias-sidebar so the attention sidebar is untouched, and that
+           scoping also gives the rules enough specificity to beat the
+           global .sidebar-section / .custom-input-container overrides that
+           layouts.py injects later in the head.
+           ------------------------------------------------------------------ */
+
+        @media (max-height: 900px) {
+            .bias-sidebar {
+                padding-top: 12px !important;
+                padding-bottom: 12px !important;
+            }
+            .bias-sidebar .app-title {
+                margin-bottom: 4px !important;
+            }
+            .bias-sidebar .app-subtitle {
+                margin-bottom: 8px !important;
+                padding-bottom: 8px !important;
+            }
+            /* Compare Modes -> Bias Detection Model */
+            .bias-sidebar .sidebar-section {
+                padding-bottom: 4px !important;
+            }
+            .bias-sidebar #bias-cmp-modes-label {
+                margin-bottom: 4px !important;
+            }
+            .bias-sidebar #bias-compare-modes-container {
+                margin-bottom: 4px !important;
+            }
+            .bias-sidebar .sidebar-label {
+                margin-bottom: 4px !important;
+            }
+            /* Use Reranker with GUS-Net -> Sensitivity Threshold */
+            .bias-sidebar .bias-reranker-control {
+                margin: 2px 0 4px !important;
+                padding-top: 6px !important;
+            }
+            .bias-sidebar .bias-reranker-heading {
+                margin-bottom: 4px !important;
+            }
+            .bias-sidebar .bias-reranker-picker {
+                margin-top: 6px !important;
+            }
+            .bias-sidebar .sidebar-thresh-group {
+                padding: 0 !important;
+            }
+            /* Sensitivity Threshold -> Input Text */
+            .bias-sidebar .custom-input-container {
+                margin-top: 18px !important;
+                margin-bottom: 6px !important;
+            }
+            /* Input Text -> Analyze Bias -> navbar */
+            .bias-sidebar #bias-analyze-row {
+                margin-top: 6px !important;
+                margin-bottom: 6px !important;
+            }
+        }
+
+        /* Shorter still: the gaps alone are no longer enough, so the text box
+           gives up some height as well. */
+        @media (max-height: 700px) {
+            .bias-sidebar {
+                padding-top: 10px !important;
+                padding-bottom: 10px !important;
+            }
+            .bias-sidebar .app-subtitle {
+                margin-bottom: 6px !important;
+                padding-bottom: 6px !important;
+            }
+            .bias-sidebar .sidebar-section {
+                padding-bottom: 2px !important;
+            }
+            .bias-sidebar .custom-input-container {
+                margin-top: 12px !important;
+            }
+            .bias-sidebar .custom-textarea {
+                min-height: 92px !important;
+                padding: 10px !important;
+            }
+            .bias-sidebar #bias-analyze-row {
+                margin-top: 4px !important;
+                margin-bottom: 4px !important;
+            }
+        }
         """

@@ -46,7 +46,7 @@ def create_bias_sidebar():
     ]
 
     return ui.div(
-        {"class": "sidebar"},
+        {"class": "sidebar bias-sidebar"},
         # Collaborative Logic: Inject CSS when Compare Mode is active - REMOVED because style tags are global
         # We now handle this via JS class toggling on the container.
         # ── Header ──
@@ -701,7 +701,11 @@ def create_bias_sidebar():
         # see create_floating_bias_toolbar() -> #cw-popover.
         # ── Input Text Area ──
         ui.div(
-            {"class": "sidebar-section", "style": "padding-top: 16px;"},
+            {
+                "class": "sidebar-section",
+                "id": "bias-input-section",
+                "style": "padding-top: 16px;",
+            },
             ui.tags.span("Input Text", class_="sidebar-label"),
             ui.div(
                 {"class": "custom-input-container", "id": "bias-input-container"},
@@ -1070,7 +1074,10 @@ def create_bias_sidebar():
                 }
             """),
             ui.div(
-                {"style": "margin-top: 12px; margin-bottom: 14px;"},
+                {
+                    "id": "bias-analyze-row",
+                    "style": "margin-top: 12px; margin-bottom: 14px;",
+                },
                 ui.input_action_button(
                     "analyze_bias_btn",
                     "Analyze Bias",
