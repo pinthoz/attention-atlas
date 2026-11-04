@@ -5077,9 +5077,11 @@ __all__ = ["CSS"]
             .bias-sidebar .sidebar-thresh-group {
                 padding: 0 !important;
             }
-            /* Sensitivity Threshold -> Input Text */
+            /* Sensitivity Threshold -> Input Text.
+               margin-top stays at the global 32px: .tabs-row is absolutely
+               positioned at top: -26px, so anything smaller puts the toolbar
+               on top of the Input Text label. Only the bottom is trimmed. */
             .bias-sidebar .custom-input-container {
-                margin-top: 18px !important;
                 margin-bottom: 6px !important;
             }
             /* Input Text -> Analyze Bias -> navbar */
@@ -5102,9 +5104,6 @@ __all__ = ["CSS"]
             }
             .bias-sidebar .sidebar-section {
                 padding-bottom: 2px !important;
-            }
-            .bias-sidebar .custom-input-container {
-                margin-top: 12px !important;
             }
             .bias-sidebar .custom-textarea {
                 min-height: 92px !important;

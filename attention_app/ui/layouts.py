@@ -1780,22 +1780,58 @@ app_ui = ui.page_navbar(
                 });
                 relocateDeepDiveArrowsMobile();
             });
+            // Before "Analyze Bias" the bias tab shows only the sentence
+            // preview and the GUS-Net pipeline diagram. That block carries the
+            // class bias-idle-state; it is scaled down to the height left
+            // below it so the page does not scroll, which matches the
+            // attention tab. Once results exist the block is gone, the
+            // dashboard is long, and scrolling is restored.
+            function biasIdleBlock() {
+                var el = document.querySelector('.bias-idle-state');
+                return (el && el.offsetParent !== null) ? el : null;
+            }
+
+            function fitBiasIdleBlock() {
+                var el = biasIdleBlock();
+                if (!el) return;
+                var key = window.innerWidth + 'x' + window.innerHeight;
+                if (el.dataset.fitKey === key) return;  // avoid reflow every tick
+                el.style.zoom = '';
+                var top = el.getBoundingClientRect().top + window.scrollY;
+                var available = window.innerHeight - top - 12;
+                var needed = el.scrollHeight;
+                if (needed > 0 && available > 0 && needed > available) {
+                    el.style.zoom = Math.max(0.55, available / needed).toFixed(3);
+                }
+                el.dataset.fitKey = key;
+            }
+
+            function applyBiasScrollMode() {
+                var activeTab = $('.navbar .nav-link.active').text().trim();
+                if (activeTab !== 'Bias') return;
+                if (biasIdleBlock()) {
+                    fitBiasIdleBlock();
+                    document.body.style.setProperty('overflow', 'hidden', 'important');
+                } else if (document.body.style.overflow === 'hidden') {
+                    document.body.style.setProperty('overflow', 'auto', 'important');
+                }
+            }
+            window.applyBiasScrollMode = applyBiasScrollMode;
+
             $(document).on('shown.bs.tab', function(e) {
                 setTimeout(relocateNavbarIntoSidebar, 50);
                 clearTabHashFromUrl();
                 var target = $(e.target).text().trim();
                 if (target === 'Bias') {
                     document.body.style.setProperty('overflow', 'auto', 'important');
-                }
-            });
-            
-            // Robust check to ensure scroll is enabled on Bias tab
-            setInterval(function() {
-                var activeTab = $('.navbar .nav-link.active').text().trim();
-                if (activeTab === 'Bias' && document.body.style.overflow === 'hidden') {
+                    setTimeout(applyBiasScrollMode, 60);
+                } else {
                     document.body.style.setProperty('overflow', 'auto', 'important');
                 }
-            }, 500);
+            });
+
+            setInterval(applyBiasScrollMode, 500);
+            window.addEventListener('resize', applyBiasScrollMode);
         """),
     ),
     # Modals (shared across tabs) + global Auditor Notebook drawer

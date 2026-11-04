@@ -1894,7 +1894,10 @@ def create_bias_content():
             }
         """),
         ui.output_ui("bias_dashboard_content"),
-        ui.tags.script("document.body.style.overflow = 'auto';"),
+        ui.tags.script(
+            "document.body.style.overflow = 'auto';"
+            "if (window.applyBiasScrollMode) setTimeout(window.applyBiasScrollMode, 50);"
+        ),
     )
 
 

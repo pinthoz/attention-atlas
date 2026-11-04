@@ -3014,7 +3014,12 @@ def bias_server_handlers(input, output, session):
             )
 
         return ui.div(
-            {"style": "display: flex; flex-direction: column; gap: 24px;"},
+            # Marked so the client can scale this pre-analysis block to the
+            # space left below it and keep the page from scrolling.
+            {
+                "class": "bias-idle-state",
+                "style": "display: flex; flex-direction: column; gap: 24px;",
+            },
             card,
             arch_section
         )
