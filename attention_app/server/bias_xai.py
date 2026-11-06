@@ -1934,15 +1934,19 @@ def register_xai_handlers(
 
         header_args = (
             f"Perturbation Analysis{_f_bdg}",
-            "Model-agnostic validation: how much does zeroing each token's embedding change the representation?",
-            f"<span style='{_TH}'>Method: Erasure / Occlusion (Li et al., 2016)</span>"
+            "Model-agnostic validation: how much does removing each token change the score that IG explains?",
+            f"<span style='{_TH}'>Method: Leave-one-out erasure (Li et al., 2016)</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#94a3b8;'>●</span>"
-            f"<span>Replace each token's embedding with a zero vector and measure representation change</span></div>"
+            f"<span>Remove one token at a time by zeroing its attention-mask entry: no token can attend to it "
+            f"and it leaves the scored sum. One forward pass per token, first 128 tokens.</span></div>"
             f"<hr style='{_TS}'>"
             f"<span style='{_TH}'>Importance score per token</span>"
             f"<div style='{_TR};font-family:JetBrains Mono,monospace;font-size:10px;color:#e2e8f0;'>"
-            f"importance(t) = 1 − cos_sim(pool_orig, pool_zero_t)</div>"
-            f"<div style='{_TN}; margin-bottom:4px;'>zero_t = token t's embedding replaced with zero vector</div>"
+            f"importance(t) = |F(x) − F(x ∖ t)|</div>"
+            f"<div style='{_TN}; margin-bottom:4px;'>F = the same score IG attributes: the GUS-Net bias evidence "
+            f"Σ<sub>tokens</sub> Σ<sub>bias labels</sub> sigmoid(logit), or the relevance logit for a reranker. "
+            f"With the Base Encoder source there is no detector score, so importance is "
+            f"1 − cos_sim(pooled_orig, pooled_without_t).</div>"
             f"<hr style='{_TS}'>"
             f"<span style='{_TH}'>Triangulation metrics</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#60a5fa;'>●</span>"
