@@ -1320,8 +1320,12 @@ def register_xai_handlers(
                     f'</tr>'
                 )
 
+            # In compare mode the card is half width and the eight columns
+            # do not fit: keep the cells on one line and let the wrapper
+            # scroll sideways instead of clipping the last columns.
             table_html = (
-                '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:16px;">'
+                '<div style="overflow-x:auto;max-width:100%;">'
+                '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:16px;white-space:nowrap;">'
                 '<thead>'
                 '<tr style="background:linear-gradient(135deg,#f8fafc,#f1f5f9);border-bottom:2px solid #e2e8f0;">'
                 '<th style="padding:8px 12px;text-align:center;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">Rank</th>'
@@ -1336,6 +1340,7 @@ def register_xai_handlers(
                 '</thead>'
                 f'<tbody>{"".join(table_rows)}</tbody>'
                 '</table>'
+                '</div>'
             )
             
             # Cohen (1988) magnitude bands legend + significance star key.
@@ -1538,8 +1543,10 @@ def register_xai_handlers(
                 f"Attention vs Integrated Gradients{_source_badge_html(label_B)}",
                 header_args[1], header_args[2],
             )
+            # minmax(0, 1fr): a plain 1fr track grows to fit the table's
+            # nowrap width, which defeats the table's own horizontal scroll.
             return ui.div(
-                {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
+                {"style": "display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px;"},
                 _wrap_card(_render_ig_single(bundle_A, "_A", res_A_ctx), *header_A,
                            style="border: 2px solid #3b82f6; height: 100%;",
                             controls=[
