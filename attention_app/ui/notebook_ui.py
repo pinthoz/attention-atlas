@@ -862,7 +862,9 @@ NOTEBOOK_JS = """
                 fab.classList.remove('nb-fab-visible');
             }
         });
-        Shiny.addCustomMessageHandler('nb_close_drawer', function() {
+        // Shiny throws on a handler that does not take exactly one argument,
+        // which would stop the registrations below (backup, unexported).
+        Shiny.addCustomMessageHandler('nb_close_drawer', function(_payload) {
             if (window._nbCloseDrawer) {
                 window._nbCloseDrawer();
             }
