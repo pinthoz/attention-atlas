@@ -131,6 +131,7 @@ from ..bias.visualizations import (
 from ..bias.visualizations import compute_cf_attention_consistency, create_cf_consistency_html
 from ..bias.feature_extraction import extract_attention_for_text
 from ..ui.bias_ui import create_bias_accordion, create_floating_bias_toolbar
+from .interaction_log import note_bias_accordion_rebuilt
 from ..ui.components import viz_header
 
 # Pure helpers, constants, and CSV body functions are now in separate
@@ -2722,6 +2723,10 @@ def bias_server_handlers(input, output, session):
 
         # ── Post-analysis: sentence preview + accordion ──
         if res:
+            # Every pass through here rebuilds the accordion with only its
+            # default panel open; the interaction log must not read that
+            # reset as the participant closing panels.
+            note_bias_accordion_rebuilt(session)
             # Check if we're in compare mode
             if (compare_models or compare_prompts) and res_B:
                 # Side-by-side comparison view

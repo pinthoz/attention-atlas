@@ -76,6 +76,8 @@ from urllib.parse import parse_qs
 
 from shiny import reactive
 
+from ..ui.bias_ui import BIAS_ACCORDION_OPEN
+
 _logger = logging.getLogger(__name__)
 
 _LOG_DIR = Path("downloads") / "sessions" / "interaction_logs"
@@ -118,6 +120,28 @@ _COMPARE_INPUTS = {
 
 # Query-string keys accepted for the participant code, in order.
 _PID_KEYS = ("pid", "participant", "p")
+
+# Sessions whose bias accordion the server has just rebuilt, keyed by session
+# id. Set by the bias dashboard renderer, consumed by the panel logger.
+_accordion_rebuilt: Dict[str, bool] = {}
+
+
+def _session_key(session) -> str:
+    return str(getattr(session, "id", "unknown"))
+
+
+def note_bias_accordion_rebuilt(session) -> None:
+    """Record that the server is rebuilding this session's bias accordion.
+
+    The accordion is re-rendered on every new analysis and comes back with
+    only its default panel open, so the browser reports every other panel as
+    closed at once. In the pilot (Dec 2026) these resets were logged as
+    participant closes, always in simultaneous pairs. Called from the
+    renderer, this lets the panel logger attribute that transition to the
+    app instead.
+    """
+    if _enabled():
+        _accordion_rebuilt[_session_key(session)] = True
 
 
 def _enabled() -> bool:
@@ -370,6 +394,14 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     # panel already expanded (``open=`` in create_bias_accordion), so its
     # first sighting is the initial state rather than a participant action.
     # It carries ``initial_state: true`` so the analysis can exclude it.
+    #
+    # The same holds every time the server rebuilds the accordion (each new
+    # analysis): the new one reports only its default panel open. When that
+    # follows a rebuild, the opens and closes it implies carry
+    # ``cause: "rerender"``; clicks carry ``cause: "participant"``. If the
+    # accordion was already in its default state, the rebuild sends nothing
+    # and the next change is necessarily a click, so the flag is consumed by
+    # whichever change comes first.
     # ``seen_open`` is the accordion's CURRENT state; ``ever_opened`` is the
     # history. The study's measure is whether the evidence was consulted at
     # some point before a conclusion, so collapsing the panel after reading it
@@ -377,6 +409,8 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     seen_open: set = set()
     ever_opened: set = set()
     first_observation = {"pending": True}
+    session_key = _session_key(session)
+    default_open = {BIAS_ACCORDION_OPEN}
 
     @reactive.effect
     def _log_panel_open():
@@ -389,8 +423,16 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
         values = {current} if isinstance(current, str) else set(current)
         is_initial = first_observation["pending"]
         first_observation["pending"] = False
+        rebuilt = _accordion_rebuilt.pop(session_key, False)
+        is_reset = rebuilt and not is_initial and values == default_open
+        if is_initial:
+            cause = "initial"
+        elif is_reset:
+            cause = "rerender"
+        else:
+            cause = "participant"
         for value in values - seen_open:
-            if not is_initial:
+            if cause == "participant":
                 # A panel expanded by the accordion's own default was not
                 # chosen by the participant, so it is not a consultation.
                 ever_opened.add(value)
@@ -398,7 +440,8 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
                 "panel": value,
                 "label": _PANEL_LABELS.get(value, value),
                 "is_faithfulness": value == _FAITHFULNESS_PANEL,
-                "initial_state": is_initial,
+                "initial_state": cause != "participant",
+                "cause": cause,
             })
         # Collapsing matters too: a panel opened and shut straight away is a
         # different behaviour from one left open while the analyst works.
@@ -408,6 +451,7 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
                     "panel": value,
                     "label": _PANEL_LABELS.get(value, value),
                     "is_faithfulness": value == _FAITHFULNESS_PANEL,
+                    "cause": cause,
                 })
         seen_open.clear()
         seen_open.update(values)
@@ -553,10 +597,16 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     # ── Session end: final flush + durable copy ──────────────────────
     try:
         session.on_ended(log.finish)
+        session.on_ended(lambda: _accordion_rebuilt.pop(session_key, None))
     except Exception:
         _logger.debug("Could not register session end hook for the log.")
 
     return log
 
 
-__all__ = ["register_interaction_logging", "read_participant", "study_mode"]
+__all__ = [
+    "register_interaction_logging",
+    "read_participant",
+    "study_mode",
+    "note_bias_accordion_rebuilt",
+]
