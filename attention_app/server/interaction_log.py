@@ -122,8 +122,18 @@ _COMPARE_INPUTS = {
 _PID_KEYS = ("pid", "participant", "p")
 
 # Sessions whose bias accordion the server has just rebuilt, keyed by session
-# id. Set by the bias dashboard renderer, consumed by the panel logger.
-_accordion_rebuilt: Dict[str, bool] = {}
+# id, with the monotonic time of the rebuild. Set by the bias dashboard
+# renderer, consumed by the panel logger.
+_accordion_rebuilt: Dict[str, float] = {}
+
+# Open panels as the panel logger last saw them, per session. The renderer
+# consults it to know whether a rebuild will change anything in the browser.
+_accordion_state: Dict[str, set] = {}
+
+# A rebuild's reset reaches the server within a round trip. A flag older than
+# this belongs to a reset that never came (a failed render, a closed tab) and
+# must not be spent on a later click.
+_REBUILD_WINDOW_S = 30.0
 
 
 def _session_key(session) -> str:
@@ -139,9 +149,19 @@ def note_bias_accordion_rebuilt(session) -> None:
     participant closes, always in simultaneous pairs. Called from the
     renderer, this lets the panel logger attribute that transition to the
     app instead.
+
+    When the accordion is already in its default state the rebuild sends
+    nothing, so no flag is set: a flag left waiting would later be spent on
+    a participant who opens a panel and closes it again.
     """
-    if _enabled():
-        _accordion_rebuilt[_session_key(session)] = True
+    if not _enabled():
+        return
+    key = _session_key(session)
+    state = _accordion_state.get(key)
+    if state is not None and state == {BIAS_ACCORDION_OPEN}:
+        _accordion_rebuilt.pop(key, None)
+        return
+    _accordion_rebuilt[key] = time.monotonic()
 
 
 def _enabled() -> bool:
@@ -286,8 +306,13 @@ class _SessionLog:
 
     def _build_path(self) -> Path:
         stamp = self.started_at.strftime("%Y%m%dT%H%M%SZ")
-        who = _safe_slug(self.participant) if self.participant else f"unassigned-{_safe_slug(self.session_id)}"
-        return _LOG_DIR / f"session_{stamp}_{who}.json"
+        if not self.participant:
+            return _LOG_DIR / f"session_{stamp}_unassigned-{_safe_slug(self.session_id)}.json"
+        # Two tabs of one participant opened in the same second (a duplicated
+        # tab, a restored browser session) would otherwise share a file, and
+        # each flush rewrites the whole file, so one tab's events would vanish.
+        sid = _safe_slug(self.session_id)[:8]
+        return _LOG_DIR / f"session_{stamp}_{_safe_slug(self.participant)}_{sid}.json"
 
     def set_participant(self, participant: str) -> None:
         """Attach a participant code, renaming the file already on disk.
@@ -396,12 +421,19 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     # It carries ``initial_state: true`` so the analysis can exclude it.
     #
     # The same holds every time the server rebuilds the accordion (each new
-    # analysis): the new one reports only its default panel open. When that
+    # analysis, threshold change, batch navigation, and twice in compare
+    # mode): the new one reports only its default panel open. When that
     # follows a rebuild, the opens and closes it implies carry
-    # ``cause: "rerender"``; clicks carry ``cause: "participant"``. If the
-    # accordion was already in its default state, the rebuild sends nothing
-    # and the next change is necessarily a click, so the flag is consumed by
-    # whichever change comes first.
+    # ``cause: "rerender"``; clicks carry ``cause: "participant"``. The flag
+    # is spent only on a change that lands exactly on the default state, so
+    # a click on the old accordion that Shiny delivers after the render does
+    # not use it up. No flag is set when the accordion is already in its
+    # default state (the rebuild then sends nothing), and a flag expires
+    # after _REBUILD_WINDOW_S.
+    #
+    # With no panel open the browser reports None. After the first sighting
+    # that is the empty set: closing the last open panel is a participant
+    # action like any other.
     # ``seen_open`` is the accordion's CURRENT state; ``ever_opened`` is the
     # history. The study's measure is whether the evidence was consulted at
     # some point before a conclusion, so collapsing the panel after reading it
@@ -411,6 +443,7 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     first_observation = {"pending": True}
     session_key = _session_key(session)
     default_open = {BIAS_ACCORDION_OPEN}
+    _accordion_state[session_key] = seen_open
 
     @reactive.effect
     def _log_panel_open():
@@ -418,13 +451,22 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
             current = input.bias_accordion()
         except Exception:
             return
-        if current is None:
+        if current is None and first_observation["pending"]:
             return
-        values = {current} if isinstance(current, str) else set(current)
+        if current is None:
+            values = set()
+        elif isinstance(current, str):
+            values = {current}
+        else:
+            values = set(current)
         is_initial = first_observation["pending"]
         first_observation["pending"] = False
-        rebuilt = _accordion_rebuilt.pop(session_key, False)
-        is_reset = rebuilt and not is_initial and values == default_open
+        rebuilt_at = _accordion_rebuilt.get(session_key)
+        fresh = (rebuilt_at is not None
+                 and time.monotonic() - rebuilt_at <= _REBUILD_WINDOW_S)
+        is_reset = fresh and not is_initial and values == default_open
+        if is_reset or (rebuilt_at is not None and not fresh):
+            _accordion_rebuilt.pop(session_key, None)
         if is_initial:
             cause = "initial"
         elif is_reset:
@@ -457,7 +499,8 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
         seen_open.update(values)
 
     # ── 1b. Time the panel was actually on screen ───────────────────
-    # Sent from the browser (IntersectionObserver): expanding a panel is not
+    # Sent from the browser (setupPanelDwellTracking in bias_ui.py, which
+    # also defines what counts as looking): expanding a panel is not
     # the same as reading it, so each period the panel body spent visible
     # while expanded is reported here. Summed per panel, this is what
     # separates a genuine consultation from an abandoned click.
@@ -598,6 +641,7 @@ def register_interaction_logging(input, session) -> Optional[_SessionLog]:
     try:
         session.on_ended(log.finish)
         session.on_ended(lambda: _accordion_rebuilt.pop(session_key, None))
+        session.on_ended(lambda: _accordion_state.pop(session_key, None))
     except Exception:
         _logger.debug("Could not register session end hook for the log.")
 

@@ -3314,6 +3314,12 @@ def create_floating_bias_toolbar(num_layers: int = 12, num_heads: int = 12,
         // consultation.
         (function setupPanelDwellTracking() {
             if (!window.Shiny) return;
+            // This script is part of the toolbar, which the server re-renders
+            // on every analysis. Each copy would run its own timers and count
+            // every panel again, so only the first copy is kept. It reads the
+            // accordion from the DOM on every tick and so survives re-renders.
+            if (window.__biasDwellTracking) return;
+            window.__biasDwellTracking = true;
             var visibleSince = {};
             var totals = {};  // seconds already closed, per panel
 
@@ -3364,15 +3370,49 @@ def create_floating_bias_toolbar(num_layers: int = 12, num_heads: int = 12,
             // further crossing fires, and a body taller than about three
             // viewports never reaches a ratio threshold at all. A hidden tab
             // does not count as looking.
+            //
+            // Criterion: at least LOOK_PX of the panel body on screen and not
+            // covered by anything else, or 35% of the body when it is shorter
+            // than that. A fixed amount keeps the rule the same on every
+            // screen; a share of the screen made one reading count on a small
+            // laptop and not on a larger one. Pixels under the floating
+            // toolbar, or under the Notebook drawer and its backdrop, are not
+            // being looked at, so they are found with elementFromPoint and
+            // left out. On the study laptops (1920x1080 at 125%, Chrome
+            // maximized) a panel clicked open without scrolling shows about
+            // 180 clear pixels; scrolled into place, about 570.
+            var LOOK_PX = 150;
+            var SAMPLE_STEP = 6;
+
             function isLooking(body) {
                 if (document.visibilityState !== 'visible') return false;
                 if (!body.classList.contains('show')) return false;
                 var r = body.getBoundingClientRect();
+                if (r.height <= 0 || r.width <= 0) return false;
                 var vh = window.innerHeight || document.documentElement.clientHeight;
-                var seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-                // A third of the body on screen, or a third of the screen
-                // filled by it when the body is taller than the screen.
-                return r.height > 0 && seen >= 0.35 * Math.min(r.height, vh);
+                var vw = window.innerWidth || document.documentElement.clientWidth;
+                var top = Math.max(r.top, 0);
+                var bottom = Math.min(r.bottom, vh);
+                var need = Math.min(LOOK_PX, 0.35 * r.height);
+                if (bottom - top < need) return false;
+                // A row is clear when at least two of three points across the
+                // body hit the body itself.
+                var xs = [0.25, 0.5, 0.75].map(function(f) {
+                    return Math.min(Math.max(r.left + f * r.width, 0), vw - 1);
+                });
+                var clear = 0;
+                for (var y = top + SAMPLE_STEP / 2; y < bottom; y += SAMPLE_STEP) {
+                    var hits = 0;
+                    for (var i = 0; i < xs.length; i++) {
+                        var el = document.elementFromPoint(xs[i], y);
+                        if (el && body.contains(el)) hits++;
+                    }
+                    if (hits >= 2) {
+                        clear += SAMPLE_STEP;
+                        if (clear >= need) return true;
+                    }
+                }
+                return false;
             }
 
             function tick() {
