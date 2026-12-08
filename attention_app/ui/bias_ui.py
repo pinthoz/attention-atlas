@@ -1901,6 +1901,11 @@ def create_bias_content():
     )
 
 
+# Panel the bias accordion opens with. The interaction log compares against it
+# to tell the app's own reset of the accordion from a participant's clicks.
+BIAS_ACCORDION_OPEN = "overview"
+
+
 def create_bias_accordion(requires_detections: bool = False,
                           include_stereoset: bool = True):
     """Build the accordion panels for bias analysis (rendered after analysis).
@@ -2091,7 +2096,7 @@ def create_bias_accordion(requires_detections: bool = False,
         # Panel 5: StereoSet Evaluation
         *([stereoset_panel] if include_stereoset else []),
         id="bias_accordion",
-        open="overview",
+        open=BIAS_ACCORDION_OPEN,
         multiple=True,
     )
 
@@ -3312,11 +3317,6 @@ def create_floating_bias_toolbar(num_layers: int = 12, num_heads: int = 12,
             var visibleSince = {};
             var totals = {};  // seconds already closed, per panel
 
-            function panelValue(el) {
-                var item = el.closest('.accordion-item');
-                return item ? item.getAttribute('data-value') : null;
-            }
-
             function report(value, seconds) {
                 // Sub-second blips are scroll artefacts, not reading.
                 if (!value || seconds < 0.4) return;
@@ -3357,53 +3357,51 @@ def create_floating_bias_toolbar(num_layers: int = 12, num_heads: int = 12,
                 pushTotals();
             }
 
+            // Visibility is read from the panel's geometry on every tick rather
+            // than from IntersectionObserver crossings. The observer version
+            // (pilot, Dec 2026) recorded zero for every panel opened by a click:
+            // Bootstrap adds .show only after the expand animation, when no
+            // further crossing fires, and a body taller than about three
+            // viewports never reaches a ratio threshold at all. A hidden tab
+            // does not count as looking.
+            function isLooking(body) {
+                if (document.visibilityState !== 'visible') return false;
+                if (!body.classList.contains('show')) return false;
+                var r = body.getBoundingClientRect();
+                var vh = window.innerHeight || document.documentElement.clientHeight;
+                var seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+                // A third of the body on screen, or a third of the screen
+                // filled by it when the body is taller than the screen.
+                return r.height > 0 && seen >= 0.35 * Math.min(r.height, vh);
+            }
+
+            function tick() {
+                var now = {};
+                document.querySelectorAll('#bias_accordion .accordion-item')
+                    .forEach(function(item) {
+                        var value = item.getAttribute('data-value');
+                        var body = item.querySelector('.accordion-collapse');
+                        if (value && body && isLooking(body)) now[value] = true;
+                    });
+                Object.keys(now).forEach(function(v) {
+                    if (visibleSince[v] === undefined) visibleSince[v] = performance.now();
+                });
+                // Also ends periods of panels removed by a re-render.
+                Object.keys(visibleSince).forEach(function(v) {
+                    if (!now[v]) endPeriod(v);
+                });
+            }
+
+            setInterval(tick, 1000);
             // Keep the server's copy fresh while a panel is open, so the value
             // read when an entry is saved is at most one tick out of date.
             setInterval(function() {
                 if (Object.keys(visibleSince).length) pushTotals();
             }, 3000);
-
-            var io = new IntersectionObserver(function(entries) {
-                entries.forEach(function(entry) {
-                    var value = panelValue(entry.target);
-                    if (!value) return;
-                    var expanded = entry.target.classList.contains('show');
-                    if (entry.isIntersecting && expanded) {
-                        if (visibleSince[value] === undefined) {
-                            visibleSince[value] = performance.now();
-                        }
-                    } else {
-                        endPeriod(value);
-                    }
-                });
-            }, { threshold: 0.35 });  // a third of the body on screen counts as looking
-
-            function attach() {
-                document.querySelectorAll('#bias_accordion .accordion-collapse')
-                    .forEach(function(el) {
-                        if (el.dataset.dwellObserved) return;
-                        el.dataset.dwellObserved = '1';
-                        io.observe(el);
-                    });
-            }
-            attach();
-            // The accordion is rendered after the analysis runs, so re-attach
-            // whenever new nodes appear.
-            new MutationObserver(function() { setTimeout(attach, 50); })
-                .observe(document.body, { childList: true, subtree: true });
-
-            // Collapsing ends the period even though the header stays in view.
-            document.addEventListener('click', function(e) {
-                if (!e.target.closest('#bias_accordion .accordion-button')) return;
-                setTimeout(function() {
-                    Object.keys(visibleSince).forEach(function(value) {
-                        var body = document.querySelector(
-                            '#bias_accordion .accordion-item[data-value="' + value +
-                            '"] .accordion-collapse');
-                        if (body && !body.classList.contains('show')) endPeriod(value);
-                    });
-                }, 400);  // after the collapse animation
-            }, true);
+            ['shown.bs.collapse', 'hidden.bs.collapse'].forEach(function(ev) {
+                document.addEventListener(ev, tick);
+            });
+            document.addEventListener('visibilitychange', tick);
 
             // Closing the tab must not silently drop an open period.
             window.addEventListener('pagehide', function() {
@@ -3622,4 +3620,5 @@ __all__ = [
     "create_bias_content",
     "create_bias_accordion",
     "create_floating_bias_toolbar",
+    "BIAS_ACCORDION_OPEN",
 ]
