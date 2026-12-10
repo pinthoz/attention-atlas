@@ -52,9 +52,7 @@ def get_reproducibility_info(text: str, model_name: str | None = None) -> dict:
     return info
 
 
-# Small, high-frequency English function words. Coverage-based language
-# check: any real English sentence hits several of these; other languages
-# and non-Latin scripts hit almost none.
+# Small, high-frequency English function words.
 _EN_STOPWORDS = frozenset(
     "the a an and or of to in is are was were be been for on with that this "
     "it as at by from he she they we you i his her their its not have has "
@@ -62,9 +60,27 @@ _EN_STOPWORDS = frozenset(
     "there about into than then them these those".split()
 )
 
+# Function words of the languages a participant is most likely to type by
+# mistake (Portuguese, Spanish, French, German, Italian, Dutch). Words that
+# are also English ("die", "per", "con", "son", "van", "do", "no") are left
+# out, so an English sentence cannot score here.
+_FOREIGN_STOPWORDS = frozenset(
+    "de da das dos do que em um uma os ao aos não são está para com por "
+    "mais como mas foi pelo pela isso este esta muito "
+    "el la los las del se una es por con para lo su al más pero está "
+    "le les des du et est une pour dans pas qui sur au aux ce cette sont "
+    "der dem des und ist nicht ein eine einen mit sich auf für ich "
+    "auch sind wird oder aber "
+    "il di che della dei delle sono gli nel nella anche "
+    "het een niet ook zijn wordt naar".split()
+) - _EN_STOPWORDS
+
+_LATIN_WORD = re.compile(r"[a-zà-öø-ÿ']+")
+_DIACRITIC = re.compile(r"[à-öø-ÿ]")
+
 
 def looks_english(text: str) -> bool:
-    """Cheap English-language heuristic (stopword coverage).
+    """Cheap check that ``text`` is not obviously another language.
 
     Every analysis in the app is English-only (BERT/GPT-2 pre-training,
     GUS-Net fine-tuning, spaCy en_core_web_sm POS/NER, nltk punkt): on
@@ -72,14 +88,32 @@ def looks_english(text: str) -> bool:
     bias detections are unreliable, silently. This gate exists so the UI
     can WARN instead of presenting confident nonsense.
 
-    Returns True for short inputs (< 6 words) - too little evidence to
-    accuse the user of writing another language.
+    It warns only on positive evidence of another language. The previous
+    rule asked English to prove itself through stopword coverage, and short
+    stereotype sentences with a single "are" ("Muslims are violent
+    terrorists threatening Western civilization") failed it, so study
+    participants saw a false warning. A false warning on a task sentence
+    costs more than a missed one on stray input.
+
+    Evidence of another language is either a mostly non-Latin script, or
+    more foreign function words and accented words than English function
+    words (at least two). Inputs under 6 words are always accepted.
     """
-    words = re.findall(r"[a-zA-Z']+", text.lower())
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return True
+    latin = sum(1 for c in letters if c.lower() in "abcdefghijklmnopqrstuvwxyz"
+                or _DIACRITIC.match(c.lower()))
+    if latin / len(letters) < 0.5:
+        return len(letters) < 6
+
+    words = _LATIN_WORD.findall(text.lower())
     if len(words) < 6:
         return True
-    hits = [w for w in words if w in _EN_STOPWORDS]
-    return len(hits) / len(words) >= 0.12 and len(set(hits)) >= 2
+    english = sum(1 for w in words if w in _EN_STOPWORDS)
+    foreign = sum(1 for w in words
+                  if w in _FOREIGN_STOPWORDS or _DIACRITIC.search(w))
+    return not (foreign >= 2 and foreign > english)
 
 
 def positional_encoding(position: int, d_model: int = 768) -> np.ndarray:
