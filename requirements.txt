@@ -10,15 +10,19 @@ uvicorn>=0.27.0
 # Machine Learning & NLP
 # transformers must be >=4.51 (AttnLRP via lxt needs the qwen/gemma modeling
 # modules) and <5 (5.x drops attention weights under SDPA and breaks lxt).
-transformers>=4.51,<5
+# Pinned exactly during the user study (Dec 2026) to the versions the Space
+# was running, read from /api/health on 10 Dec. The pip layer had been
+# cached; a rebuild after a cache eviction must not change the model
+# stack between participants. Unpin only after the study.
+transformers==4.57.6
 # transformers >=4.51 declares accelerate>=0.26 and calls into it to
 # materialise weights during from_pretrained. With an older accelerate the
 # tensors are left on the meta device and the subsequent .to(device) in
 # ModelManager fails with "Cannot copy out of meta tensor; no data!". It was
 # unpinned here, so an environment could resolve an accelerate far too old
 # (0.20.3 locally) and every model load broke except the ones already resident.
-accelerate>=0.26
-torch>=2.0.0
+accelerate==1.16.0
+torch==2.15.0
 tokenizers>=0.15.0
 spacy>=3.7.0
 scikit-learn>=1.3.0
