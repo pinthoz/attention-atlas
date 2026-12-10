@@ -233,13 +233,72 @@ api.add_middleware(
 )
 
 
+def _read_int(path: str) -> Optional[int]:
+    try:
+        with open(path) as fh:
+            raw = fh.read().strip()
+        return None if raw == "max" else int(raw)
+    except Exception:
+        return None
+
+
+def _memory_mb() -> Dict[str, Any]:
+    """Process and container memory, in MB. Linux only; empty elsewhere.
+
+    A model load that runs out of RAM surfaces as "Cannot copy out of meta
+    tensor", which reads like a version problem. This makes the real cause
+    visible from outside the Space, where the container logs are not.
+    """
+    mb = 1024 * 1024
+    out: Dict[str, Any] = {}
+    try:
+        with open("/proc/self/status") as fh:
+            for line in fh:
+                key, _, val = line.partition(":")
+                if key in ("VmRSS", "VmHWM"):
+                    out["process_rss" if key == "VmRSS" else "process_peak"] = (
+                        int(val.split()[0]) // 1024
+                    )
+    except Exception:
+        pass
+    # cgroup v2 first, then v1: the container limit is what an OOM hits.
+    for cur, lim in (
+        ("/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory.max"),
+        ("/sys/fs/cgroup/memory/memory.usage_in_bytes",
+         "/sys/fs/cgroup/memory/memory.limit_in_bytes"),
+    ):
+        used = _read_int(cur)
+        if used is not None:
+            out["container_used"] = used // mb
+            limit = _read_int(lim)
+            # v1 reports "no limit" as a huge number.
+            if limit is not None and limit < (1 << 50):
+                out["container_limit"] = limit // mb
+            break
+    return out
+
+
+def _versions() -> Dict[str, str]:
+    from importlib.metadata import version
+
+    out: Dict[str, str] = {}
+    for pkg in ("torch", "transformers", "accelerate"):
+        try:
+            out[pkg] = version(pkg)
+        except Exception:
+            out[pkg] = "unknown"
+    return out
+
+
 @api.get("/api/health")
 def health() -> Dict[str, Any]:
-    """Liveness probe plus which models are currently resident."""
+    """Liveness probe plus which models are resident, memory and versions."""
     return {
         "status": "ok",
         "models_loaded": list(ModelManager._instances.keys()),
         "device": ModelManager.get_device(),
+        "memory_mb": _memory_mb(),
+        "versions": _versions(),
     }
 
 
