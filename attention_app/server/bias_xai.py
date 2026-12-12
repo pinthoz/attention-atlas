@@ -12,6 +12,8 @@ from typing import Optional
 import numpy as np
 from shiny import render, ui, reactive
 
+from ..ui.components import numbered
+
 from ..models import ModelManager
 from ..bias.head_ablation import batch_ablate_top_heads, HeadAblationResult
 from ..bias.integrated_gradients import (
@@ -564,7 +566,7 @@ def register_xai_handlers(
             return None
         if _auditing_reranker():
             return _faithfulness_subsection_header(
-                "Gradient Agreement",
+                numbered("bias.ig", "Gradient Agreement"),
                 "Integrated Gradients is used as the primary attribution baseline, targeting the "
                 "reranker's relevance logit (which input tokens push this passage up or down the "
                 "ranking). The baseline keeps the query and blanks the passage body, so the "
@@ -573,7 +575,7 @@ def register_xai_handlers(
                 "importance for the ranking decision.",
             )
         return _faithfulness_subsection_header(
-            "Gradient Agreement",
+            numbered("bias.ig", "Gradient Agreement"),
             "Integrated Gradients is used as the primary attribution baseline, targeting the "
             "GUS-Net detected-bias evidence (which input tokens drive the bias detections). "
             "These outputs show whether heads that focus on biased tokens also align with "
@@ -638,7 +640,7 @@ def register_xai_handlers(
             return None
         if _auditing_reranker():
             return _faithfulness_subsection_header(
-                "Causal Head Intervention",
+                numbered("bias.ablation", "Causal Head Intervention"),
                 "Head ablation tests whether heads that appear bias-focused actually matter when "
                 "removed. Two quantities are reported and they need not agree: Impact and KL "
                 "measure how far the internal representation moves, while Δ Score measures how "
@@ -646,7 +648,7 @@ def register_xai_handlers(
                 "This is the most directly causal part of the validation panel.",
             )
         return _faithfulness_subsection_header(
-            "Causal Head Intervention",
+            numbered("bias.ablation", "Causal Head Intervention"),
             "Head ablation tests whether heads that appear bias-focused actually change the model "
             "representation when removed. This is the most directly causal part of the validation panel.",
         )
@@ -657,7 +659,7 @@ def register_xai_handlers(
         if perturbation_running.get() or not perturbation_results.get():
             return None
         return _faithfulness_subsection_header(
-            "Perturbation and Minimality",
+            numbered("bias.perturbation", "Perturbation and Minimality"),
             "Perturbation analysis checks whether token importance is stable under masking or removal. "
             "This helps test whether the model truly depends on the same content that the explanations highlight.",
         )
@@ -668,7 +670,7 @@ def register_xai_handlers(
         if lrp_running.get() or not lrp_results.get():
             return None
         return _faithfulness_subsection_header(
-            "Cross-Validation With LRP",
+            numbered("bias.lrp", "Cross-Validation With LRP"),
             "This final block tests convergent validity. If AttnLRP (Achtibat et al., 2024) agrees with "
             "Integrated Gradients, the faithfulness claim becomes more robust than relying on a single "
             "baseline. Transformer-LRP (Chefer et al., 2021) is available as a second option you can switch to.",
@@ -938,7 +940,7 @@ def register_xai_handlers(
         _faith_badge = _source_badge_html(_faith_label) if faith_src != "compare" else ""
 
         header_args = (
-            f"Head Ablation Results{_faith_badge}",
+            numbered("bias.ablation_results", f"Head Ablation Results{_faith_badge}"),
             "Causal test: zero out each head's output and measure how much the model's representation changes.",
             f"<span style='{_TH}'>Method: Head Ablation (Michel et al., 2019)</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#94a3b8;'>●</span>"
@@ -975,8 +977,8 @@ def register_xai_handlers(
                 lbl_A, lbl_B = "Prompt A", "Prompt B"
             else:
                 lbl_A, lbl_B = "Model A", "Model B"
-            h_A = (f"Head Ablation Results{_source_badge_html(lbl_A)}", header_args[1], header_args[2])
-            h_B = (f"Head Ablation Results{_source_badge_html(lbl_B)}", header_args[1], header_args[2])
+            h_A = (numbered("bias.ablation_results", f"Head Ablation Results{_source_badge_html(lbl_A)}"), header_args[1], header_args[2])
+            h_B = (numbered("bias.ablation_results", f"Head Ablation Results{_source_badge_html(lbl_B)}"), header_args[1], header_args[2])
             return ui.div(
                 {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                 _wrap_card(_render_ablation_single(results_A, "_A"), *h_A,
@@ -1441,7 +1443,7 @@ def register_xai_handlers(
                 )
                 _topk_section_html = (
                     f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">'
-                    f'<span style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">Top-K Token Overlap (IG vs Attention)</span>'
+                    f'<span style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;">{numbered("bias.ig_topk", "Top-K Token Overlap (IG vs Attention)")}</span>'
                     f'<div class="info-tooltip-wrapper">'
                     f'<span class="info-tooltip-icon">i</span>'
                     f'<div class="info-tooltip-content">{_topk_tooltip}</div>'
@@ -1496,7 +1498,7 @@ def register_xai_handlers(
                 "is unavailable or the attention source is the base encoder.")
 
         header_args = (
-            f"Attention vs Integrated Gradients{_ig_faith_badge}",
+            numbered("bias.ig_attention", f"Attention vs Integrated Gradients{_ig_faith_badge}"),
             "Faithfulness test: do attention weights agree with gradient-based token importance?",
             f"<span style='{_TH}'>Method: Integrated Gradients (Sundararajan et al., 2017)</span>"
             f"<div style='{_TR};font-family:JetBrains Mono,monospace;font-size:10px;color:#e2e8f0;'>"
@@ -1536,11 +1538,11 @@ def register_xai_handlers(
                 label_A = "Model A"
                 label_B = "Model B"
             header_A = (
-                f"Attention vs Integrated Gradients{_source_badge_html(label_A)}",
+                numbered("bias.ig_attention", f"Attention vs Integrated Gradients{_source_badge_html(label_A)}"),
                 header_args[1], header_args[2],
             )
             header_B = (
-                f"Attention vs Integrated Gradients{_source_badge_html(label_B)}",
+                numbered("bias.ig_attention", f"Attention vs Integrated Gradients{_source_badge_html(label_B)}"),
                 header_args[1], header_args[2],
             )
             # minmax(0, 1fr): a plain 1fr track grows to fit the table's
@@ -1940,7 +1942,7 @@ def register_xai_handlers(
         _f_bdg = _source_badge_html(_f_lbl) if _f_src != "compare" else ""
 
         header_args = (
-            f"Perturbation Analysis{_f_bdg}",
+            numbered("bias.perturbation_results", f"Perturbation Analysis{_f_bdg}"),
             "Model-agnostic validation: how much does removing each token change the score that IG explains?",
             f"<span style='{_TH}'>Method: Leave-one-out erasure (Li et al., 2016)</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#94a3b8;'>●</span>"
@@ -1978,8 +1980,8 @@ def register_xai_handlers(
                 _lA, _lB = "Prompt A", "Prompt B"
             else:
                 _lA, _lB = "Model A", "Model B"
-            _hA = (f"Perturbation Analysis{_source_badge_html(_lA)}", header_args[1], header_args[2])
-            _hB = (f"Perturbation Analysis{_source_badge_html(_lB)}", header_args[1], header_args[2])
+            _hA = (numbered("bias.perturbation_results", f"Perturbation Analysis{_source_badge_html(_lA)}"), header_args[1], header_args[2])
+            _hB = (numbered("bias.perturbation_results", f"Perturbation Analysis{_source_badge_html(_lB)}"), header_args[1], header_args[2])
             return ui.div(
                 {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                 _wrap_card(_render_perturb_single(bundle_A, ig_bundle_A, "_A", res_A_ctx), *_hA,
@@ -2250,7 +2252,7 @@ def register_xai_handlers(
         _lrp_f_bdg = _source_badge_html(_lrp_f_lbl) if _lrp_f_src != "compare" else ""
 
         header_args = (
-            f"LRP Cross-Validation{_lrp_f_bdg}",
+            numbered("bias.lrp_results", f"LRP Cross-Validation{_lrp_f_bdg}"),
             "Convergent validity: does transformer-LRP agree with Integrated Gradients on token importance?",
             f"<span style='{_TH}'>Method: AttnLRP (Achtibat et al., 2024), Chefer et al. (2021) fallback</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#94a3b8;'>●</span>"
@@ -2285,8 +2287,8 @@ def register_xai_handlers(
                 _lA, _lB = "Prompt A", "Prompt B"
             else:
                 _lA, _lB = "Model A", "Model B"
-            _hA = (f"LRP Cross-Validation{_source_badge_html(_lA)}", header_args[1], header_args[2])
-            _hB = (f"LRP Cross-Validation{_source_badge_html(_lB)}", header_args[1], header_args[2])
+            _hA = (numbered("bias.lrp_results", f"LRP Cross-Validation{_source_badge_html(_lA)}"), header_args[1], header_args[2])
+            _hB = (numbered("bias.lrp_results", f"LRP Cross-Validation{_source_badge_html(_lB)}"), header_args[1], header_args[2])
             return ui.div(
                 {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                 _wrap_card(_render_lrp_single(bundle_A, ig_bundle_A, "_A"), *_hA,

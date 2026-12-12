@@ -5115,3 +5115,25 @@ __all__ = ["CSS"]
             }
         }
         """
+
+# Depth number in the accordion panel headers (see SECTION_NUMBERS in
+# components.py), drawn as a small rounded box before the panel title.
+CSS += """
+        .accordion-button .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 22px;
+            padding: 0 6px;
+            margin-right: 10px;
+            border: 1.5px solid currentColor;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            flex: none;
+        }
+        """

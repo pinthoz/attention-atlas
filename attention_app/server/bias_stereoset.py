@@ -14,6 +14,8 @@ import logging
 import numpy as np
 from shiny import render, ui
 
+from ..ui.components import numbered
+
 from .bias_helpers import (
     _deferred_plotly, _wrap_card, _get_bias_model_label, _source_badge_html, _attn_source_label,
     _chart_with_png_btn, _clean_gusnet_label, _GUSNET_TO_ENCODER,
@@ -279,7 +281,7 @@ def register_stereoset_handlers(
         if get_stereoset_scores(_stereoset_model_key()) is None:
             return None
         return _stereoset_subsection_header(
-            "Benchmark Overview",
+            numbered("bias.ss_overview", "Benchmark Overview"),
             "Use LMS, SS, and ICAT together. SS measures stereotype preference, LMS measures "
             "language-model quality, and ICAT rewards the balance between the two.",
         )
@@ -290,7 +292,7 @@ def register_stereoset_handlers(
         if get_head_sensitivity_matrix(_stereoset_model_key()) is None:
             return None
         return _stereoset_subsection_header(
-            "Sensitive Heads and Attention Mechanisms",
+            numbered("bias.ss_sensitivity", "Sensitive Heads and Attention Mechanisms"),
             "This block reconnects StereoSet to the main Attention Atlas contribution. It identifies "
             "which heads are most sensitive on the benchmark and how benchmark behavior relates back "
             "to attention structure.",
@@ -309,7 +311,7 @@ def register_stereoset_handlers(
         if not get_stereoset_examples(explorer_mk):
             return None
         return _stereoset_subsection_header(
-            "Example Explorer",
+            numbered("bias.ss_explorer", "Example Explorer"),
             "Use this final section for qualitative inspection. It is best suited for case studies "
             "where you want to connect benchmark scores to concrete prompts and attention patterns.",
         )
@@ -444,7 +446,7 @@ def register_stereoset_handlers(
             ui.HTML(
                 f'<h5 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 700; '
                 f'color: #f8fafc; letter-spacing: 0.2px; display:inline-flex; align-items:center;">'
-                f'Category and Demographic Breakdown{badge}</h5>'
+                f'{numbered("bias.ss_category", "Category and Demographic Breakdown")}{badge}</h5>'
             ),
             ui.p(
                 "These views show where the benchmark signal comes from: broad categories first, "
@@ -774,7 +776,7 @@ def register_stereoset_handlers(
         _src = _get_attn_source_mode("bias_attn_source")
         _src_badge = _source_badge_html(_attn_source_label(_src)) if _src != "compare" else ""
         header_args = (
-            f"Head Sensitivity Analysis{_src_badge}",
+            numbered("bias.ss_head_sensitivity", f"Head Sensitivity Analysis{_src_badge}"),
             "Which attention heads respond differently across bias categories (gender / race / religion / profession)?",
             f"<span style='{_TH}'>Sensitivity formula</span>"
             f"<div style='{_TR};font-family:JetBrains Mono,monospace;font-size:10px;color:#e2e8f0;'>"
@@ -1154,7 +1156,7 @@ def register_stereoset_handlers(
 
         _corr_badge = _source_badge_html(_attn_source_label(source_mode)) if source_mode != "compare" else ""
         header_args = (
-            f"Attention–Bias Correlation{_corr_badge}",
+            numbered("bias.ss_correlation", f"Attention–Bias Correlation{_corr_badge}"),
             "Do sensitive heads actually attend differently when processing stereotyped vs anti-stereotyped content?",
             f"<span style='{_TH}'>Head distributions</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#60a5fa;'>●</span>"

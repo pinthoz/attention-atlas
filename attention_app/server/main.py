@@ -85,7 +85,7 @@ from .notebook_handlers import notebook_server_handlers
 from .interaction_log import register_interaction_logging
 from .export_handlers import register_export_handlers
 from .isa_handlers import register_isa_handlers
-from ..ui.components import viz_header
+from ..ui.components import deep_dive_numbers, numbered, numbered_panel, viz_header
 
 # Additional imports needed for server function
 from ..models import ModelManager, RERANKER_CHOICES, RERANKER_DEFAULT
@@ -2748,7 +2748,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
             viz_header(
-                "Scaled Dot-Product Attention",
+                numbered("attn.scaled", "Scaled Dot-Product Attention"),
                 "Per-token breakdown of Q·K scoring and softmax weighting for the selected query position.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Scaled Dot-Product Attention</strong>
@@ -2820,7 +2820,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
             viz_header(
-                "Scaled Dot-Product Attention",
+                numbered("attn.scaled", "Scaled Dot-Product Attention"),
                 "Per-token breakdown of Q·K scoring and softmax weighting for the selected query position.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Scaled Dot-Product Attention</strong>
@@ -2903,7 +2903,7 @@ def server(input, output, session):
             num_layers = len(encoder_model.h)
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
-            ui.h4("Hidden States"),
+            ui.h4(numbered("attn.hidden_states", "Hidden States")),
             ui.p("Contextualized vector representations output by each Transformer layer. Unlike static embeddings, these encode both the token's original meaning and information aggregated from other positions through attention. Early layers capture syntax; deeper layers encode abstract semantics.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
             get_layer_output_view(res, num_layers - 1)
         )
@@ -3276,7 +3276,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
             js_script,
-            viz_header(title, desc, tooltip, controls=controls),
+            viz_header(numbered("attn.mlm", title), desc, tooltip, controls=controls),
             get_output_probabilities(res, use_mlm, text, top_k=top_k, manual_mode=manual_mode, custom_mask_indices=custom_mask_indices,
                                      candidates=_peer_candidates(""))
         )
@@ -3296,7 +3296,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
             viz_header(
-                "Head Specialization",
+                numbered("attn.head_spec", "Head Specialization"),
                 "Radar chart profiling this head's attention distribution across 7 linguistic dimensions.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Head Specialization</strong>
@@ -3362,7 +3362,7 @@ def server(input, output, session):
 
         return ui.div(
             {"class": "card"},
-            viz_header("Attention Metrics", "Summary statistics for the selected head's attention distribution, or global aggregate across all heads.",
+            viz_header(numbered("attn.metrics", "Attention Metrics"), "Summary statistics for the selected head's attention distribution, or global aggregate across all heads.",
                                """
                                <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Metrics</strong>
                                <p style='margin:0 0 10px 0'><strong style='color:#3b82f6'>Definition:</strong> Quantitative measures characterizing attention behavior-descriptive statistics, not quality judgments.</p>
@@ -3501,6 +3501,12 @@ def server(input, output, session):
             norm_mode_val = global_norm_mode.get()
             encoder_model_local = res.encoder_model
             model_type_val = ui_model_type(encoder_model_local)
+            _dd = deep_dive_numbers([
+                "Token Embeddings", "Segment Embeddings", "Positional Embeddings",
+                "Sum & Layer Normalization", "Q/K/V Projections", "Add & Norm",
+                "Feed-Forward Network", "Add & Norm (Post-FFN)",
+                "Reranker Head & Relevance Score",
+            ])
 
             return ui.div(
                 # Embeddings Row
@@ -3509,14 +3515,14 @@ def server(input, output, session):
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         arrow("Input", "Token Embeddings", "vertical", suffix=suffix, model_type=model_type_val, model_dims=aa_model_dims(encoder_model_local), style="position: absolute; top: -28px; left: 50%; transform: translateX(-50%); width: auto; margin: 0;"),
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Token Embeddings"), ui.p("Maps each token ID to a learned dense vector representation (d=768 for base models) that captures semantic meaning from the vocabulary embedding matrix. At this stage, representations are context-independent-contextual disambiguation occurs in subsequent attention layers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_embedding_table(res, top_k=top_k_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Token Embeddings"]), ui.p("Maps each token ID to a learned dense vector representation (d=768 for base models) that captures semantic meaning from the vocabulary embedding matrix. At this stage, representations are context-independent-contextual disambiguation occurs in subsequent attention layers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_embedding_table(res, top_k=top_k_val))
                     ),
                     arrow("Token Embeddings", "Segment Embeddings", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         ui.div(
                             {"class": "card", "style": "height: 100%;"},
-                            ui.h4("Segment Embeddings"),
+                            ui.h4(_dd["Segment Embeddings"]),
                             ui.p("Encodes sentence membership using binary embeddings (Segment A or Segment B), enabling BERT to distinguish between tokens from different sentences. Essential for sentence-pair tasks such as Natural Language Inference, Question Answering, and Next Sentence Prediction.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
                             get_segment_embedding_view(res)
                         ),
@@ -3525,7 +3531,7 @@ def server(input, output, session):
                     arrow("Segment Embeddings", "Positional Embeddings", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Positional Embeddings"), ui.p("Injects absolute position information into each token representation using learned embeddings. Without positional encoding, Transformers would be permutation-invariant-unable to distinguish word order. Both BERT and GPT-2 use learned (not sinusoidal) position embeddings.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_posenc_table(res, top_k=top_k_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Positional Embeddings"]), ui.p("Injects absolute position information into each token representation using learned embeddings. Without positional encoding, Transformers would be permutation-invariant-unable to distinguish word order. Both BERT and GPT-2 use learned (not sinusoidal) position embeddings.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_posenc_table(res, top_k=top_k_val))
                     ),
                 ),
                 # Sum & Norm Row
@@ -3533,14 +3539,14 @@ def server(input, output, session):
                     {"class": "flex-row-container", "style": "margin-bottom: 26px;"},
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Sum & Layer Normalization"), ui.p("Computes the element-wise sum of token, positional, and segment embeddings (where applicable). BERT then applies Layer Normalization before the first Transformer block; GPT-2 (pre-LN) does not normalize here; it applies LayerNorm inside each block (ln_1).", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_sum_layernorm_view(res, encoder_model_local))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Sum & Layer Normalization"]), ui.p("Computes the element-wise sum of token, positional, and segment embeddings (where applicable). BERT then applies Layer Normalization before the first Transformer block; GPT-2 (pre-LN) does not normalize here; it applies LayerNorm inside each block (ln_1).", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_sum_layernorm_view(res, encoder_model_local))
                     ),
                     arrow("Sum & Layer Normalization", "Q/K/V Projections", "horizontal", suffix=suffix, style="margin-top: 15px;"),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         ui.div(
                             {"class": "card", "style": "height: 100%;"},
-                            ui.div({"class": "header-simple"}, ui.h4("Q/K/V Projections")),
+                            ui.div({"class": "header-simple"}, ui.h4(_dd["Q/K/V Projections"])),
                             ui.p("Transforms input hidden states into Query, Key, and Value representations through learned linear projections (Q=XW_Q, K=XW_K, V=XW_V). Queries encode 'what information to look for', Keys encode 'what information is available', and Values contain 'the information to aggregate'.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
                             get_qkv_table(res, layer_idx_val, top_k=top_k_val, suffix=suffix, norm_mode=norm_mode_val, use_global=(global_metrics_mode.get() == "all"))
                         ),
@@ -3554,18 +3560,18 @@ def server(input, output, session):
                     },
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Add & Norm"), ui.p("Applies residual connection (x + Sublayer(x)) followed by Layer Normalization. Residual connections enable gradient flow through deep networks; normalization stabilizes activations across layers. Applied after both attention and FFN sublayers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_view(res, layer_idx_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Add & Norm"]), ui.p("Applies residual connection (x + Sublayer(x)) followed by Layer Normalization. Residual connections enable gradient flow through deep networks; normalization stabilizes activations across layers. Applied after both attention and FFN sublayers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_view(res, layer_idx_val))
                     ),
                     arrow("Add & Norm", "Feed-Forward Network", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         arrow("Q/K/V Projections", "Add & Norm", "vertical", suffix=suffix, style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%) rotate(45deg); width: auto; margin: 0; z-index: 10;"),
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Feed-Forward Network"), ui.p("Position-wise two-layer MLP applied independently to each token: FFN(x) = GELU(xW₁+b₁)W₂+b₂. The intermediate dimension expands to 4× the hidden size, creating a bottleneck architecture believed to store factual knowledge learned during pre-training.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_ffn_view(res, layer_idx_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Feed-Forward Network"]), ui.p("Position-wise two-layer MLP applied independently to each token: FFN(x) = GELU(xW₁+b₁)W₂+b₂. The intermediate dimension expands to 4× the hidden size, creating a bottleneck architecture believed to store factual knowledge learned during pre-training.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_ffn_view(res, layer_idx_val))
                     ),
                     arrow("Feed-Forward Network", "Add & Norm (post-FFN)", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Add & Norm (Post-FFN)"), ui.p("Second residual connection and Layer Normalization within the Transformer block, applied after the Feed-Forward Network. Completes the standard Transformer block architecture: Attention → Add&Norm → FFN → Add&Norm.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_post_ffn_view(res, layer_idx_val)),
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Add & Norm (Post-FFN)"]), ui.p("Second residual connection and Layer Normalization within the Transformer block, applied after the Feed-Forward Network. Completes the standard Transformer block architecture: Attention → Add&Norm → FFN → Add&Norm.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_post_ffn_view(res, layer_idx_val)),
                         arrow(
                             "Add & Norm (post-FFN)",
                             "Reranker Head" if model_type_val == "reranker" else "Exit",
@@ -3591,7 +3597,7 @@ def server(input, output, session):
                                 {"class": "flex-card", "style": "width:min(920px,100%);flex:none;"},
                                 ui.div(
                                     {"class": "card"},
-                                    ui.h4("Reranker Head & Relevance Score"),
+                                    ui.h4(_dd["Reranker Head & Relevance Score"]),
                                     ui.p(
                                         "Takes the final [CLS] representation, applies the trained pooling and classification head, and produces the single relevance logit used to rank this query-passage pair.",
                                         style="font-size:10px; color:#6b7280; margin-bottom:8px;"
@@ -3616,6 +3622,11 @@ def server(input, output, session):
             norm_mode_val = global_norm_mode.get()
             encoder_model_local = res.encoder_model
             model_type_val = "gpt2"
+            _dd = deep_dive_numbers([
+                "Token Embeddings", "Positional Embeddings", "Sum & Layer Normalization",
+                "Q/K/V Projections", "Add & Norm", "Feed-Forward Network",
+                "Add & Norm (Post-FFN)",
+            ])
 
             return ui.div(
                 # Embeddings Row (GPT-2: No Segment Embeddings)
@@ -3624,12 +3635,12 @@ def server(input, output, session):
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         arrow("Input", "Token Embeddings", "vertical", suffix=suffix, model_type=model_type_val, model_dims=aa_model_dims(encoder_model_local), style="position: absolute; top: -28px; left: 50%; transform: translateX(-50%); width: auto; margin: 0;"),
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Token Embeddings"), ui.p("Maps each token ID to a learned dense vector representation (d=768 for base models) that captures semantic meaning from the vocabulary embedding matrix. At this stage, representations are context-independent-contextual disambiguation occurs in subsequent attention layers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_embedding_table(res, top_k=top_k_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Token Embeddings"]), ui.p("Maps each token ID to a learned dense vector representation (d=768 for base models) that captures semantic meaning from the vocabulary embedding matrix. At this stage, representations are context-independent-contextual disambiguation occurs in subsequent attention layers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_embedding_table(res, top_k=top_k_val))
                     ),
                     arrow("Token Embeddings", "Positional Embeddings", "horizontal", suffix=suffix),
                 ui.div(
                     {"class": "flex-card", "style": "position: relative;"},
-                    ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Positional Embeddings"), ui.p("Injects absolute position information into each token representation using learned embeddings. Without positional encoding, Transformers would be permutation-invariant-unable to distinguish word order. Both BERT and GPT-2 use learned (not sinusoidal) position embeddings.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_posenc_table(res, top_k=top_k_val))
+                    ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Positional Embeddings"]), ui.p("Injects absolute position information into each token representation using learned embeddings. Without positional encoding, Transformers would be permutation-invariant-unable to distinguish word order. Both BERT and GPT-2 use learned (not sinusoidal) position embeddings.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_posenc_table(res, top_k=top_k_val))
                 ),
             ),
             # Sum & Norm Row
@@ -3637,7 +3648,7 @@ def server(input, output, session):
                 {"class": "flex-row-container", "style": "margin-bottom: 26px;"},
                 ui.div(
                     {"class": "flex-card", "style": "position: relative;"},
-                    ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Sum & Layer Normalization"), ui.p("Computes the element-wise sum of token, positional, and segment embeddings (where applicable). BERT then applies Layer Normalization before the first Transformer block; GPT-2 (pre-LN) does not normalize here; it applies LayerNorm inside each block (ln_1).", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_sum_layernorm_view(res, encoder_model_local))
+                    ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Sum & Layer Normalization"]), ui.p("Computes the element-wise sum of token, positional, and segment embeddings (where applicable). BERT then applies Layer Normalization before the first Transformer block; GPT-2 (pre-LN) does not normalize here; it applies LayerNorm inside each block (ln_1).", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_sum_layernorm_view(res, encoder_model_local))
                 ),
                 ui.div(
                     {"style": "position: relative; display: flex; align-items: center; justify-content: center;"},
@@ -3648,7 +3659,7 @@ def server(input, output, session):
                         {"class": "flex-card", "style": "position: relative;"},
                         ui.div(
                             {"class": "card", "style": "height: 100%;"},
-                            ui.div({"class": "header-simple"}, ui.h4("Q/K/V Projections")),
+                            ui.div({"class": "header-simple"}, ui.h4(_dd["Q/K/V Projections"])),
                             ui.p("Transforms input hidden states into Query, Key, and Value representations through learned linear projections (Q=XW_Q, K=XW_K, V=XW_V). Queries encode 'what information to look for', Keys encode 'what information is available', and Values contain 'the information to aggregate'.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
                             get_qkv_table(res, layer_idx_val, top_k=top_k_val, suffix=suffix, norm_mode=norm_mode_val, use_global=(global_metrics_mode.get() == "all"))
                         ),
@@ -3659,18 +3670,18 @@ def server(input, output, session):
                     {"class": "flex-row-container", "style": "margin-bottom: 22px;"},
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Add & Norm"), ui.p("Applies residual connection (x + Sublayer(x)) followed by Layer Normalization. Residual connections enable gradient flow through deep networks; normalization stabilizes activations across layers. Applied after both attention and FFN sublayers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_view(res, layer_idx_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Add & Norm"]), ui.p("Applies residual connection (x + Sublayer(x)) followed by Layer Normalization. Residual connections enable gradient flow through deep networks; normalization stabilizes activations across layers. Applied after both attention and FFN sublayers.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_view(res, layer_idx_val))
                     ),
                     arrow("Add & Norm", "Feed-Forward Network", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
                         arrow("Q/K/V Projections", "Add & Norm", "vertical", suffix=suffix, style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%) rotate(45deg); width: auto; margin: 0; z-index: 10;"),
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Feed-Forward Network"), ui.p("Position-wise two-layer MLP applied independently to each token: FFN(x) = GELU(xW₁+b₁)W₂+b₂. The intermediate dimension expands to 4× the hidden size, creating a bottleneck architecture believed to store factual knowledge learned during pre-training.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_ffn_view(res, layer_idx_val))
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Feed-Forward Network"]), ui.p("Position-wise two-layer MLP applied independently to each token: FFN(x) = GELU(xW₁+b₁)W₂+b₂. The intermediate dimension expands to 4× the hidden size, creating a bottleneck architecture believed to store factual knowledge learned during pre-training.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_ffn_view(res, layer_idx_val))
                     ),
                     arrow("Feed-Forward Network", "Add & Norm (post-FFN)", "horizontal", suffix=suffix),
                     ui.div(
                         {"class": "flex-card", "style": "position: relative;"},
-                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4("Add & Norm (Post-FFN)"), ui.p("Second residual connection and Layer Normalization within the Transformer block, applied after the Feed-Forward Network. Completes the standard Transformer block architecture: Attention → Add&Norm → FFN → Add&Norm.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_post_ffn_view(res, layer_idx_val)),
+                        ui.div({"class": "card", "style": "height: 100%;"}, ui.h4(_dd["Add & Norm (Post-FFN)"]), ui.p("Second residual connection and Layer Normalization within the Transformer block, applied after the Feed-Forward Network. Completes the standard Transformer block architecture: Attention → Add&Norm → FFN → Add&Norm.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"), get_add_norm_post_ffn_view(res, layer_idx_val)),
                         arrow("Add & Norm (post-FFN)", "Exit", "vertical", suffix=suffix, model_type=model_type_val, style="position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%); width: auto; margin: 0;")
                     ),
                 ),
@@ -3679,12 +3690,12 @@ def server(input, output, session):
         # --- Build Accordion Panels ---
         accordion_panels = [
             ui.accordion_panel(
-                ui.span("Overview", ui.span({"class": "accordion-panel-badge essential"}, "Essential")),
+                ui.span(numbered_panel("attn.overview", "Overview"), ui.span({"class": "accordion-panel-badge essential"}, "Essential")),
                 create_overview_panel(),
                 value="overview"
             ),
             ui.accordion_panel(
-                ui.span("Explore Attention", ui.span({"class": "accordion-panel-badge explore"}, "Visual")),
+                ui.span(numbered_panel("attn.explore", "Explore Attention"), ui.span({"class": "accordion-panel-badge explore"}, "Visual")),
                 create_explore_panel(),
                 value="explore"
             ),
@@ -3694,7 +3705,7 @@ def server(input, output, session):
             deep_dive_content = create_deep_dive_panel_gpt2() if is_gpt2 else create_deep_dive_panel_bert()
             accordion_panels.append(
                 ui.accordion_panel(
-                    ui.span("Deep Dive / Internals", ui.span({"class": "accordion-panel-badge technical"}, "Technical")),
+                    ui.span(numbered_panel("attn.deep_dive", "Deep Dive / Internals"), ui.span({"class": "accordion-panel-badge technical"}, "Technical")),
                     deep_dive_content,
                     value="deep_dive"
                 )
@@ -4357,6 +4368,14 @@ def server(input, output, session):
                  is_gpt2_B = not hasattr(encoder_model_B, "encoder")
                  model_type_A = ui_model_type(encoder_model_A)
                  model_type_B = ui_model_type(encoder_model_B)
+                 _dd = deep_dive_numbers(
+                     ["Token Embeddings"]
+                     + (["Segment Embeddings"] if not is_gpt2_A and not is_gpt2_B else [])
+                     + ["Positional Embeddings", "Sum & Layer Normalization", "Q/K/V Projections",
+                        "Add & Norm", "Feed-Forward Network", "Add & Norm (Post-FFN)"]
+                     + (["Reranker Head & Relevance Score"]
+                        if "reranker" in (model_type_A, model_type_B) else [])
+                 )
 
                  # Get shared parameters
                  try: layer_idx = int(input.global_layer())
@@ -4371,7 +4390,7 @@ def server(input, output, session):
                      card_class = "card compare-card-a" if side == "a" else "card compare-card-b"
                      return ui.div(
                          {"class": card_class, "style": "height: 100%; display: flex; flex-direction: column;"},
-                         ui.h4(title),
+                         ui.h4(_dd.get(title, title)),
                          ui.p(desc, style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
                          content
                      )
@@ -4529,12 +4548,12 @@ def server(input, output, session):
             # Build Accordion Items
             accordion_items = [
                 ui.accordion_panel(
-                    ui.span("Overview", ui.span({"class": "accordion-panel-badge essential"}, "Essential")),
+                    ui.span(numbered_panel("attn.overview", "Overview"), ui.span({"class": "accordion-panel-badge essential"}, "Essential")),
                     create_overview_panel_compare(),
                     value="overview"
                 ),
                 ui.accordion_panel(
-                    ui.span("Explore Attention", ui.span({"class": "accordion-panel-badge explore"}, "Visual")),
+                    ui.span(numbered_panel("attn.explore", "Explore Attention"), ui.span({"class": "accordion-panel-badge explore"}, "Visual")),
                     create_explore_panel_compare(),
                     value="explore"
                 ),
@@ -4543,7 +4562,7 @@ def server(input, output, session):
             if is_advanced:
                 accordion_items.append(
                     ui.accordion_panel(
-                        ui.span("Deep Dive / Internals", ui.span({"class": "accordion-panel-badge technical"}, "Technical")),
+                        ui.span(numbered_panel("attn.deep_dive", "Deep Dive / Internals"), ui.span({"class": "accordion-panel-badge technical"}, "Technical")),
                         create_deep_dive_panel_compare(),
                         value="deep_dive"
                     )
@@ -4901,7 +4920,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%; display: flex; flex-direction: column;"},
             viz_header(
-                "Multi-Head Attention",
+                numbered("attn.multihead", "Multi-Head Attention"),
                 "Full attention weight matrix for the selected head. Rows are query tokens, columns are key tokens.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Multi-Head Attention</strong>
@@ -5144,7 +5163,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
             viz_header(
-                "Attention Flow",
+                numbered("attn.flow", "Attention Flow"),
                 "Directed graph connecting tokens by attention weight. Only connections ≥0.04 displayed.", 
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Flow</strong>
@@ -5213,7 +5232,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
             viz_header(
-                "Head Specialization",
+                numbered("attn.head_spec", "Head Specialization"),
                 "Radar chart profiling this head's attention distribution across 7 linguistic dimensions.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Head Specialization</strong>
@@ -5335,7 +5354,7 @@ def server(input, output, session):
         tree_png_filename = generate_export_filename("attention_tree", "png", is_b=False, incl_timestamp=False, data_type="dependency")
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
-            viz_header("Attention Dependency Tree",
+            viz_header(numbered("attn.tree", "Attention Dependency Tree"),
                         "Recursive expansion of the focus token's top-k attention connections into a multi-level tree.",
                         """
                         <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Dependency Tree</strong>
@@ -5489,7 +5508,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
             viz_header(
-                "Scaled Dot-Product Attention",
+                numbered("attn.scaled", "Scaled Dot-Product Attention"),
                 "Per-token breakdown of Q·K scoring and softmax weighting for the selected query position.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Scaled Dot-Product Attention</strong>
@@ -5576,7 +5595,7 @@ def server(input, output, session):
             num_layers = len(encoder_model.h)
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
-            ui.h4("Hidden States"),
+            ui.h4(numbered("attn.hidden_states", "Hidden States")),
             ui.p("Contextualized vector representations output by each Transformer layer. Unlike static embeddings, these encode both the token's original meaning and information aggregated from other positions through attention. Early layers capture syntax; deeper layers encode abstract semantics.", style="font-size:10px; color:#6b7280; margin-bottom:8px;"),
             get_layer_output_view(res, num_layers - 1, suffix="_B")
         )
@@ -5742,7 +5761,7 @@ def server(input, output, session):
             {"class": "card card-compact-height", "style": "height: 100%;"},
             js_script_B,
             viz_header(
-                title, 
+                numbered("attn.mlm", title), 
                 desc, 
                 tooltip, 
                 controls=extra_controls
@@ -5769,7 +5788,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
             viz_header(
-                "Head Specialization",
+                numbered("attn.head_spec", "Head Specialization"),
                 "Radar chart profiling this head's attention distribution across 7 linguistic dimensions.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Head Specialization</strong>
@@ -5876,7 +5895,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card card-compact-height", "style": "height: 100%;"},
             viz_header(
-                "Attention Dependency Tree",
+                numbered("attn.tree", "Attention Dependency Tree"),
                 "Recursive expansion of the focus token's top-k attention connections into a multi-level tree.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Dependency Tree</strong>
@@ -5942,7 +5961,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card"},
             viz_header(
-                "Attention Metrics",
+                numbered("attn.metrics", "Attention Metrics"),
                 "Summary statistics for the selected head's attention distribution, or global aggregate across all heads.",
                 """
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Metrics</strong>
@@ -6240,7 +6259,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%; display: flex; flex-direction: column;"},
             viz_header(
-                "Multi-Head Attention",
+                numbered("attn.multihead", "Multi-Head Attention"),
                 "Full attention weight matrix for the selected head. Rows are query tokens, columns are key tokens.",
                 ui.HTML("""
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Multi-Head Attention</strong>
@@ -6460,7 +6479,7 @@ def server(input, output, session):
         return ui.div(
             {"class": "card", "style": "height: 100%;"},
             viz_header(
-                "Attention Flow",
+                numbered("attn.flow", "Attention Flow"),
                 "Directed graph connecting tokens by attention weight. Only connections ≥0.04 displayed.",
                 ui.HTML("""
                 <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Attention Flow</strong>
