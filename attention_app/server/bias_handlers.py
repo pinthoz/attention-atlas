@@ -132,7 +132,7 @@ from ..bias.visualizations import compute_cf_attention_consistency, create_cf_co
 from ..bias.feature_extraction import extract_attention_for_text
 from ..ui.bias_ui import create_bias_accordion, create_floating_bias_toolbar
 from .interaction_log import note_bias_accordion_rebuilt
-from ..ui.components import viz_header
+from ..ui.components import numbered, viz_header
 
 # Pure helpers, constants, and CSV body functions are now in separate
 # modules - imported at the top of this file from bias_helpers,
@@ -3462,7 +3462,7 @@ def bias_server_handlers(input, output, session):
             content_B = get_summary_cards(res_B, abl_B, ig_B, _faith_B) + _render_input_warnings(res_B)
 
             header_args = (
-                "Bias Detection Summary",
+                numbered("bias.summary", "Bias Detection Summary"),
                 "Composite bias level with explicit weighted criteria and per-category counts.",
                 f"<span style='{_TH}'>What this shows</span>"
                 f"<div style='{_TR}'><span style='{_TD};color:#60a5fa;'>●</span>"
@@ -3497,7 +3497,7 @@ def bias_server_handlers(input, output, session):
             return cards_grid
         else:
             header_args = (
-                "Bias Detection Summary",
+                numbered("bias.summary", "Bias Detection Summary"),
                 "Composite bias level with explicit weighted criteria and per-category counts.",
                 f"<span style='{_TH}'>What this shows</span>"
                 f"<div style='{_TR}'><span style='{_TD};color:#60a5fa;'>●</span>"
@@ -4236,7 +4236,7 @@ def bias_server_handlers(input, output, session):
         # Use manual header for Detected Bias Tokens
         # old ui: h4("Detected Bias Tokens", ...), p(...)
         man_header = (
-            "Detected Bias Tokens",
+            numbered("bias.spans", "Detected Bias Tokens"),
             "Each biased span with category labels and GUS-Net confidence scores (hover a token for details).",
         )
         _detected_bias_help = (
@@ -4404,7 +4404,7 @@ def bias_server_handlers(input, output, session):
             except Exception as e: return f'<div style="color:red">Error: {_html.escape(str(e))}</div>'
 
         man_header = (
-            "Token-Level Bias Distribution",
+            numbered("bias.token_strip", "Token-Level Bias Distribution"),
             "Per-token bias scores across all four categories (O, GEN, UNFAIR, STEREO) shown as coloured dot strips.",
         )
         _strip_help = (
@@ -4473,7 +4473,7 @@ def bias_server_handlers(input, output, session):
                 return f'<div style="color:red">Error: {e}</div>'
 
         man_header = (
-            "Confidence Breakdown",
+            numbered("bias.confidence", "Confidence Breakdown"),
             "Biased tokens grouped by confidence tier: Low (< 0.70), Medium (0.70–0.85), and High (0.85+). "
             "These tier boundaries are display heuristics, not empirically calibrated cutoffs.",
         )
@@ -4587,7 +4587,7 @@ def bias_server_handlers(input, output, session):
             except Exception as e: return f'<div style="color:red">Error: {_html.escape(str(e))}</div>'
 
         man_header = (
-            f"Combined Attention & Bias View{_source_badge_html(src_label) if src_mode != 'compare' else ''}",
+            numbered("bias.combined", f"Combined Attention & Bias View{_source_badge_html(src_label) if src_mode != 'compare' else ''}"),
             "Attention weight matrix for one head, with pink highlights on biased token rows/columns.",
         )
         _combined_help = (
@@ -4623,7 +4623,7 @@ def bias_server_handlers(input, output, session):
                 {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                 _wrap_card(ui.HTML(get_viz(res_base_for_compare, sel, "bias-combined-container-base",
                                           other_data=res, delta_label="Base \u2212 GUS")),
-                           manual_header=(f"Combined Attention & Bias View{_source_badge_html('Base Encoder')}",
+                           manual_header=(numbered("bias.combined", f"Combined Attention & Bias View{_source_badge_html('Base Encoder')}"),
                                           man_header[1]),
                            help_text=_combined_help,
                            style=card_style + " border: 2px solid #60a5fa; height: 100%;",
@@ -4633,7 +4633,7 @@ def bias_server_handlers(input, output, session):
                            ]),
                 _wrap_card(ui.HTML(get_viz(res, None, "bias-combined-container-gus",
                                           other_data=res_base_for_compare, delta_label="GUS \u2212 Base")),
-                           manual_header=(f"Combined Attention & Bias View{_source_badge_html('GUS-Net')}",
+                           manual_header=(numbered("bias.combined", f"Combined Attention & Bias View{_source_badge_html('GUS-Net')}"),
                                           man_header[1]),
                            help_text=_combined_help,
                            style=card_style + " border: 2px solid #ff5ca9; height: 100%;",
@@ -4754,7 +4754,7 @@ def bias_server_handlers(input, output, session):
             f"rerankers have their own cut-offs (1.62 MiniLM L-6, 1.81 MiniLM L-12).</div>"
         )
         header_args = (
-            f"Bias Attention Matrix{_source_badge_html(src_label) if src_mode != 'compare' else ''}",
+            numbered("bias.matrix", f"Bias Attention Matrix{_source_badge_html(src_label) if src_mode != 'compare' else ''}"),
             "Each cell shows the Bias Attention Ratio (BAR) for one (layer, head), indicating how much that head over- or under-attends to biased tokens.",
             _bar_help,
         )
@@ -4766,7 +4766,7 @@ def bias_server_handlers(input, output, session):
                 {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                 _wrap_card(ui.HTML(get_viz(res_base_for_compare, "bias-matrix-container-base",
                                           other_data=res, delta_label="Base \u2212 GUS")),
-                           f"Bias Attention Matrix{_source_badge_html('Base Encoder')}",
+                           numbered("bias.matrix", f"Bias Attention Matrix{_source_badge_html('Base Encoder')}"),
                            header_args[1], _bar_help,
                            style=card_style + " border: 2px solid #60a5fa; height: 100%;",
                            controls=[
@@ -4775,7 +4775,7 @@ def bias_server_handlers(input, output, session):
                            ]),
                 _wrap_card(ui.HTML(get_viz(res, "bias-matrix-container-gus",
                                           other_data=res_base_for_compare, delta_label="GUS \u2212 Base")),
-                           f"Bias Attention Matrix{_source_badge_html('GUS-Net')}",
+                           numbered("bias.matrix", f"Bias Attention Matrix{_source_badge_html('GUS-Net')}"),
                            header_args[1], _bar_help,
                            style=card_style + " border: 2px solid #ff5ca9; height: 100%;",
                            controls=[
@@ -4894,7 +4894,7 @@ def bias_server_handlers(input, output, session):
         _m_end = max((2 * _n_lay) // 3 - 1, _e_end)
 
         _layer_header_args = (
-            f"Bias Propagation Across Layers{_source_badge_html(src_label) if src_mode != 'compare' else ''}",
+            numbered("bias.propagation", f"Bias Propagation Across Layers{_source_badge_html(src_label) if src_mode != 'compare' else ''}"),
             "Mean BAR per transformer layer. Click a layer to drill down into its heads.",
             f"<span style='{_TH}'>Layer depth</span>"
             f"<div style='{_TR}'><span style='{_TD};color:#22c55e;'>●</span>"
@@ -5118,19 +5118,19 @@ def bias_server_handlers(input, output, session):
                 return ui.div(
                     {"style": "display: grid; grid-template-columns: 1fr 1fr; gap: 24px;"},
                     _wrap_card(ui.HTML(get_table(res_base_for_compare)),
-                               manual_header=(f"Top {k} Attention Heads by Bias Focus{_source_badge_html('Base Encoder')}", _heads_subtitle),
+                               manual_header=(numbered("bias.top_heads", f"Top {k} Attention Heads by Bias Focus{_source_badge_html('Base Encoder')}"), _heads_subtitle),
                                help_text=_heads_help,
                                style=card_style + " border: 2px solid #60a5fa; height: 100%;",
                                controls=[ui.download_button("export_bias_top_heads", "CSV", style=_BTN_STYLE_CSV)]),
                     _wrap_card(ui.HTML(get_table(res)),
-                               manual_header=(f"Top {k} Attention Heads by Bias Focus{_source_badge_html('GUS-Net')}", _heads_subtitle),
+                               manual_header=(numbered("bias.top_heads", f"Top {k} Attention Heads by Bias Focus{_source_badge_html('GUS-Net')}"), _heads_subtitle),
                                help_text=_heads_help,
                                style=card_style + " border: 2px solid #ff5ca9; height: 100%;",
                                controls=[ui.download_button("export_bias_top_heads_B", "CSV", style=_BTN_STYLE_CSV)])
                 )
 
         header_args = (
-            f"Top {k} Attention Heads by Bias Focus{_source_badge_html(src_label)}",
+            numbered("bias.top_heads", f"Top {k} Attention Heads by Bias Focus{_source_badge_html(src_label)}"),
             _heads_subtitle,
             _heads_help,
         )

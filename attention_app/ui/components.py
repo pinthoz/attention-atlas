@@ -28,6 +28,83 @@ def mini_select(id_, selected="0", options=None):
     )
 
 
+# Depth numbering of the dashboard. Each view (Attention, Bias) starts at 1:
+# panels are 1, 2, 3..., the blocks inside a panel 1.1, 1.2..., and a
+# block split in two 1.1.1, 1.1.2. Asked for after the first study sessions
+# (Dec 2026) so participants can see how deep each block sits. Only the
+# visible titles change: panel values and output ids stay as they were, so
+# the interaction log and its analysis are unaffected.
+SECTION_NUMBERS = {
+    # Attention view
+    "attn.overview": "1",
+    "attn.mlm": "1.1",
+    "attn.head_spec": "1.2",
+    "attn.metrics": "1.3",
+    "attn.hidden_states": "1.4",      # advanced mode only
+    "attn.explore": "2",
+    "attn.multihead": "2.1",
+    "attn.flow": "2.2",
+    "attn.tree": "2.3",
+    "attn.isa": "2.4",
+    "attn.scaled": "2.5",             # advanced mode only
+    "attn.deep_dive": "3",            # advanced mode only; cards numbered in order
+    # Bias view
+    "bias.overview": "1",
+    "bias.summary": "1.1",
+    "bias.spans": "1.2",
+    "bias.technical": "2",
+    "bias.token_strip": "2.1",
+    "bias.confidence": "2.2",
+    "bias.attention_bias": "3",
+    "bias.bar_formula": "3.1",
+    "bias.combined": "3.2",
+    "bias.matrix": "3.3",
+    "bias.propagation": "3.4",
+    "bias.top_heads": "3.5",
+    "bias.faithfulness": "4",
+    "bias.ig": "4.1",
+    "bias.ig_attention": "4.1.1",
+    "bias.ig_topk": "4.1.2",
+    "bias.ablation": "4.2",
+    "bias.ablation_results": "4.2.1",
+    "bias.perturbation": "4.3",
+    "bias.perturbation_results": "4.3.1",
+    "bias.lrp": "4.4",
+    "bias.lrp_results": "4.4.1",
+    "bias.stereoset": "5",
+    "bias.ss_overview": "5.1",
+    "bias.ss_category": "5.2",
+    "bias.ss_sensitivity": "5.3",
+    "bias.ss_head_sensitivity": "5.3.1",
+    "bias.ss_correlation": "5.3.2",
+    "bias.ss_explorer": "5.4",
+}
+
+
+def numbered(key, title):
+    """Prefix a title with its depth number (plain text, safe inside HTML)."""
+    number = SECTION_NUMBERS.get(key)
+    return f"{number} {title}" if number else title
+
+
+def numbered_panel(key, title):
+    """Panel header title with its number in a rounded box (.section-number)."""
+    number = SECTION_NUMBERS.get(key)
+    if not number:
+        return title
+    return ui.TagList(ui.span({"class": "section-number"}, number), title)
+
+
+def deep_dive_numbers(titles):
+    """Map each Deep Dive card title to its numbered form, in display order.
+
+    The cards differ by architecture (GPT-2 has no segment embeddings, a
+    reranker adds a head), so the numbers follow the cards actually shown.
+    """
+    panel = SECTION_NUMBERS["attn.deep_dive"]
+    return {t: f"{panel}.{i} {t}" for i, t in enumerate(titles, 1)}
+
+
 # Setup icon data URL
 _ICON_PATH = Path(__file__).resolve().parent.parent.parent / "static" / "favicon.ico"
 try:

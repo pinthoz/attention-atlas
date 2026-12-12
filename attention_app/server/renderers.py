@@ -21,7 +21,7 @@ def _esc(s):
     """HTML-escape a string for safe embedding in HTML attributes and content."""
     return _html.escape(str(s), quote=True)
 
-from ..ui.components import viz_header
+from ..ui.components import numbered, viz_header
 from ..utils import array_to_base64_img, compute_influence_tree
 from ..metrics import compute_all_attention_metrics, calculate_flow_change, calculate_balance
 from ..models import ModelManager
@@ -3635,7 +3635,7 @@ def get_isa_scatter_view(res, suffix="", vertical_layout=False, plot_only=False,
     if not isa_data or "sentence_attention_matrix" not in isa_data or "sentence_texts" not in isa_data:
          return ui.div(
             {"class": "card"},
-            ui.h4("Inter-Sentence Attention (ISA)"),
+            ui.h4(numbered("attn.isa", "Inter-Sentence Attention (ISA)")),
             ui.HTML("<div style='color:#9ca3af;font-size:12px;padding:20px;'>ISA data not available. Ensure input has multiple sentences.</div>")
          )
 
@@ -3804,7 +3804,7 @@ def get_isa_scatter_view(res, suffix="", vertical_layout=False, plot_only=False,
     return ui.div(
         {"class": "card"},
         viz_header(
-            "Inter-Sentence Attention (ISA)",
+            numbered("attn.isa", "Inter-Sentence Attention (ISA)"),
             "Heatmap of sentence-pair attention mass: the average share of each sentence's attention received by every other sentence.",
             """
             <strong style='color:#ff5ca9;font-size:13px;display:block;margin-bottom:8px'>Inter-Sentence Attention (ISA)</strong>

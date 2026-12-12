@@ -14,6 +14,7 @@ import plotly.express as px
 from plotly.subplots import make_subplots
 from typing import List, Dict, Optional, Union
 from .attention_bias import HeadBiasMetrics
+from ..ui.components import numbered
 
 
 # ── Colour mapping shared across views ──
@@ -1134,7 +1135,7 @@ def create_ratio_formula_html(bar_threshold: float = 2.5,
     return (
         # ── Title with hover (i) info icon (matches other bias tooltips) ──
         '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px 0;">'
-        '<h4 style="margin:0;font-size:18px;font-weight:600;color:#0f172a;text-align:center;">Bias Attention Ratio - Definition</h4>'
+        '<h4 style="margin:0;font-size:18px;font-weight:600;color:#0f172a;text-align:center;">' + numbered("bias.bar_formula", "Bias Attention Ratio - Definition") + '</h4>'
         '<div class="info-tooltip-wrapper">'
         '<span class="info-tooltip-icon">i</span>'
         f'<div class="info-tooltip-content">{calibration_tooltip}</div>'

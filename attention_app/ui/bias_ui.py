@@ -1919,7 +1919,7 @@ def create_bias_accordion(requires_detections: bool = False,
     _badge_cls = "accordion-panel-badge requires-detections" + (
         " is-visible" if requires_detections else ""
     )
-    from .components import viz_header
+    from .components import numbered_panel, viz_header
 
     def section_note(body: str):
         """Panel introduction with bottom accent line."""
@@ -1954,7 +1954,7 @@ def create_bias_accordion(requires_detections: bool = False,
     # analysis, so anything hidden from the client comes back next time.
     stereoset_panel = ui.accordion_panel(
         ui.span(
-            "StereoSet Evaluation",
+            numbered_panel("bias.stereoset", "StereoSet Evaluation"),
             ui.span({"class": "accordion-panel-badge benchmark"}, "Benchmark"),
         ),
         # Intro note + subsection headers are rendered server-side
@@ -1979,7 +1979,7 @@ def create_bias_accordion(requires_detections: bool = False,
         # Panel 1: Overview & Detection
         ui.accordion_panel(
             ui.span(
-                "Overview & Detection",
+                numbered_panel("bias.overview", "Overview & Detection"),
                 ui.span({"class": "accordion-panel-badge essential"}, "Essential"),
             ),
             ui.output_ui("bias_summary"),
@@ -1989,7 +1989,7 @@ def create_bias_accordion(requires_detections: bool = False,
         # Panel 2: Technical Analysis
         ui.accordion_panel(
             ui.span(
-                "Technical Analysis",
+                numbered_panel("bias.technical", "Technical Analysis"),
                 ui.span({"class": "accordion-panel-badge technical"}, "Technical"),
             ),
             ui.output_ui("token_bias_strip"),
@@ -1999,8 +1999,8 @@ def create_bias_accordion(requires_detections: bool = False,
         # Panel 3: Attention x Bias Correlation
         ui.accordion_panel(
             ui.span(
-                ui.span("Attention × Bias Correlation", class_="panel-title-full"),
-                ui.span("Attention × Bias Corr", class_="panel-title-short"),
+                ui.span(numbered_panel("bias.attention_bias", "Attention × Bias Correlation"), class_="panel-title-full"),
+                ui.span(numbered_panel("bias.attention_bias", "Attention × Bias Corr"), class_="panel-title-short"),
                 ui.span({"class": "accordion-panel-badge explore"}, "Exploration"),
                 ui.span(
                     {"class": _badge_cls,
@@ -2031,7 +2031,7 @@ def create_bias_accordion(requires_detections: bool = False,
         # Panel 4: Faithfulness & Ablation
         ui.accordion_panel(
             ui.span(
-                "Faithfulness Validation",
+                numbered_panel("bias.faithfulness", "Faithfulness Validation"),
                 ui.span({"class": "accordion-panel-badge validation"}, "Validation"),
                 ui.span(
                     {"class": _badge_cls,
